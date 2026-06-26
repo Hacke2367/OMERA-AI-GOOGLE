@@ -57,6 +57,27 @@ def insert_document_chunks(chunks: List[str], filename: str, owner: str) -> None
     supabase.table("documents").insert(rows).execute()
 
 
+def document_exists(owner: str, filename: str) -> bool:
+    """Check whether any chunk for this owner + filename is already stored.
+
+    Args:
+        owner: Active user profile — scopes the check for data isolation.
+        filename: PDF filename to look up.
+
+    Returns:
+        True if at least one matching row exists in the documents table.
+    """
+    supabase = _get_supabase()
+    response = (
+        supabase.table("documents")
+        .select("id")
+        .contains("metadata", {"owner": owner, "filename": filename})
+        .limit(1)
+        .execute()
+    )
+    return bool(response.data)
+
+
 def similarity_search(
     query: str, owner: str, filename: str, k: int = 4
 ) -> List[str]:

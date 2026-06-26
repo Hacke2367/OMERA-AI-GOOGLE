@@ -4,7 +4,7 @@ import streamlit as st
 from google import genai
 from google.genai import types
 
-from src.services.db import similarity_search
+from src.services.db import document_exists, similarity_search
 from src.services.rag import embed_and_store_chunks, extract_and_chunk_pdf
 
 _genai = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
@@ -71,13 +71,16 @@ def _handle_pdf_upload() -> None:
     if uploaded_file and uploaded_file.name != st.session_state.active_pdf:
         with st.spinner(f"Processing {uploaded_file.name}..."):
             try:
-                chunks = extract_and_chunk_pdf(uploaded_file)
-                embed_and_store_chunks(chunks, uploaded_file.name, st.session_state.current_user)
+                if document_exists(st.session_state.current_user, uploaded_file.name):
+                    st.info(f"📄 {uploaded_file.name} is already loaded — reusing existing vectors.")
+                else:
+                    chunks = extract_and_chunk_pdf(uploaded_file)
+                    embed_and_store_chunks(chunks, uploaded_file.name, st.session_state.current_user)
+                    st.success(f"✅ {uploaded_file.name} loaded successfully!")
                 st.session_state.active_pdf = uploaded_file.name
                 st.session_state.pdf_chunks_loaded = True
                 st.session_state.summary_text = None
                 st.session_state.translation_text = None
-                st.success(f"✅ {uploaded_file.name} loaded successfully!")
             except Exception:
                 st.error("Unable to read text from this PDF. Please upload a searchable document.")
 

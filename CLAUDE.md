@@ -65,7 +65,7 @@ streamlit run app.py
 ```
 
 * **One-Time Provisioning Rule:** Before the app works, the Supabase backend must be provisioned once by running the SQL found in `docs/active_spec.md` inside the Supabase SQL Editor.
-* **Vector Sync:** The embedding dimension is strictly **1536** (`text-embedding-3-small`). This number must remain strictly hardcoded and synced between the PostgreSQL schema and `src/services/db.py`.
+* **Vector Sync:** The embedding dimension is strictly **768** (Gemini `text-embedding-004`). This number must remain strictly hardcoded and synced between the PostgreSQL schema and `src/services/db.py`.
 * *Note:* There is no linting, unit testing, or CI/CD pipeline configured. Do not generate configuration files for them.
 
 ---
@@ -118,7 +118,7 @@ Clicking *"↗ Use as Context"* on a Left-Pane SERP card pushes the text into `s
 
 ### 4.7 Document Ingestion
 
-`pypdf` -> `RecursiveCharacterTextSplitter(chunk_size=1000, overlap=150)` -> `text-embedding-3-small` -> Supabase DB.
+`pypdf` -> `RecursiveCharacterTextSplitter(chunk_size=1000, overlap=150)` -> Gemini `text-embedding-004` -> Supabase DB.
 
 * Catch image-only/scanned PDFs, raise a clean `ValueError`, and surface `st.error()` in the UI. Never allow a corrupted PDF to break the Streamlit rerun loop.
 
@@ -129,7 +129,7 @@ Clicking *"↗ Use as Context"* on a Left-Pane SERP card pushes the text into `s
 * **Language:** Python 3.11+ (Mandatory type hinting on all functions; Google-style docstrings on service utilities).
 * **Allowed Packages:** `streamlit`, `openai`, `supabase`, `pypdf`, `langchain_text_splitters`, `duckduckgo_search`. *Importing anything else requires explicit user authorization.*
 * **UI Widgets:** Strictly native (`st.chat_message`, `st.chat_input`, `st.file_uploader`, `st.button`, `st.expander`). No custom HTML/JS CSS hacks.
-* **AI Models:** `gpt-4o-mini` (Chat/Summary/Translate), `text-embedding-3-small` (Vectors).
+* **AI Models:** `gpt-4o-mini` (Chat/Summary/Translate), Gemini `text-embedding-004` (Vectors).
 
 ```
 

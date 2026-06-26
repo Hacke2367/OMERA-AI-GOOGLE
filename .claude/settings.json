@@ -19,6 +19,20 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "[ -f graphify-out/graph.json ] && graphify update . >/dev/null 2>&1 || true",
+            "timeout": 120,
+            "statusMessage": "Syncing graphify graph..."
+          }
+        ]
+      }
     ]
   }
 }

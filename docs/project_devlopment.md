@@ -62,13 +62,13 @@
 ## PHASE 3: DOCUMENT INGESTION PIPELINE
 **Goal:** Enable secure PDF uploading, text chunking, and database vector embedding.
 
-- [ ] **3.1 File Uploader Component**
+- [x] **3.1 File Uploader Component** — LOCKED
   - Place `st.file_uploader` (restricted strictly to `.pdf`) at the top of the Right Pane.
-- [ ] **3.2 Text Extraction & Chunking Utility**
+- [x] **3.2 Text Extraction & Chunking Utility** — LOCKED
   - Write pure Python function utilizing `pypdf` to extract text.
   - Pass text through LangChain `RecursiveCharacterTextSplitter`.
-- [ ] **3.3 Embedding & DB Insertion**
-  - Generate vectors via `text-embedding-3-small`.
+- [x] **3.3 Embedding & DB Insertion** — LOCKED
+  - Generate vectors via Gemini `text-embedding-004` (768-dim).
   - Write Supabase insert function attaching `owner: st.session_state.current_user` to every chunk's metadata.
 
 ---

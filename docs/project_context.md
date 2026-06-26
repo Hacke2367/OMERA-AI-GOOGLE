@@ -45,7 +45,7 @@ To maximize prototype velocity and keep the codebase strictly unified, we are us
 * **Live Search Engine Provider:** `duckduckgo-search` (Python package `DDGS`). *Why: It requires ZERO API keys, has no rate limits for prototyping, and returns clean title/body/href JSON that easily maps to a Google-like UI.*
 * **LLM & Embeddings Provider:** OpenAI API
   * *Conversational Model:* `gpt-4o-mini` (Fast, highly cost-effective for prototype loop).
-  * *Embedding Model:* `text-embedding-3-small`.
+  * *Embedding Model:* Gemini `text-embedding-004` (768-dim).
 
 ## 2.3 Critical Streamlit Engineering Constraints for Claude
 1. **The Rerun Trap (Session State Mastery):** Streamlit reruns the entire Python script from top to bottom on every user interaction (button click, chat send). **Therefore, 100% of the application state MUST be locked inside `st.session_state`.** This includes:
@@ -91,7 +91,7 @@ When the user submits a query in the Right Viewport, the backend orchestrator mu
 1. User uploads `file.pdf` via `st.file_uploader`.
 2. Streamlit reads raw bytes -> passes to `pypdf` -> extracts a single long string of text.
 3. `LangChain`'s `RecursiveCharacterTextSplitter` breaks text into `chunk_size=1000`, `chunk_overlap=150`.
-4. Generate embeddings via `text-embedding-3-small`.
+4. Generate embeddings via Gemini `text-embedding-004` (768-dim).
 5. Batch-insert into Supabase `documents` table with payload:
    `{ "content": chunk_text, "embedding": vector, "metadata": { "owner": current_user, "filename": file.name } }`
 6. Set `st.session_state.active_pdf = file.name`.
