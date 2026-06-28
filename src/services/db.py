@@ -2,13 +2,19 @@ import os
 from typing import List, Optional
 
 from dotenv import load_dotenv
-from google import genai
+from openai import OpenAI
 from supabase import Client, create_client
 
 load_dotenv()
 
-_genai = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+_mistral = OpenAI(
+    api_key=os.environ["MISTRAL_API"],
+    base_url="https://api.mistral.ai/v1",
+)
 _supabase: Optional[Client] = None
+
+_EMBED_MODEL = "mistral-embed"
+_EMBED_BATCH = 64
 
 
 def _get_supabase() -> Client:
@@ -22,19 +28,33 @@ def _get_supabase() -> Client:
 
 
 def _embed(text: str) -> List[float]:
-    """Generate an embedding vector for the given text.
+    """Generate an embedding vector for a single string.
 
     Args:
         text: Input string to embed.
 
     Returns:
-        768-dimensional float vector from Gemini text-embedding-004.
+        1024-dimensional float vector from Mistral mistral-embed.
     """
-    result = _genai.models.embed_content(
-        model="models/text-embedding-004",
-        contents=text,
-    )
-    return result.embeddings[0].values
+    response = _mistral.embeddings.create(model=_EMBED_MODEL, input=text)
+    return response.data[0].embedding
+
+
+def _embed_batch(texts: List[str]) -> List[List[float]]:
+    """Embed many strings in batches to respect free-tier rate limits.
+
+    Args:
+        texts: List of strings to embed.
+
+    Returns:
+        List of 1024-dimensional vectors, aligned to the input order.
+    """
+    vectors: List[List[float]] = []
+    for start in range(0, len(texts), _EMBED_BATCH):
+        batch = texts[start : start + _EMBED_BATCH]
+        response = _mistral.embeddings.create(model=_EMBED_MODEL, input=batch)
+        vectors.extend(item.embedding for item in response.data)
+    return vectors
 
 
 def insert_document_chunks(chunks: List[str], filename: str, owner: str) -> None:
@@ -46,13 +66,14 @@ def insert_document_chunks(chunks: List[str], filename: str, owner: str) -> None
         owner: User profile name for multi-tenant data isolation.
     """
     supabase = _get_supabase()
+    embeddings = _embed_batch(chunks)
     rows = [
         {
             "content": chunk,
-            "embedding": _embed(chunk),
+            "embedding": embedding,
             "metadata": {"owner": owner, "filename": filename},
         }
-        for chunk in chunks
+        for chunk, embedding in zip(chunks, embeddings)
     ]
     supabase.table("documents").insert(rows).execute()
 

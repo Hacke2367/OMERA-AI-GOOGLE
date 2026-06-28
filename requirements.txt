@@ -1,7 +1,7 @@
 streamlit>=1.35.0
-google-genai>=1.0.0
+openai>=1.40.0
 supabase>=2.4.0
-pypdf>=4.2.0
+pymupdf4llm>=1.27.0
 langchain-core>=0.2.0
 langchain-community>=0.2.0
 langchain-text-splitters>=0.2.0

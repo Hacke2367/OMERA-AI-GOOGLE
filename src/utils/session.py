@@ -12,7 +12,7 @@ def init_session_state() -> None:
         "stick_on_pdf": False,
         "summary_text": None,
         "translation_text": None,
-        "selected_model": "gemini-2.5-flash",
+        "selected_model": "mistral-small-latest",
     }
     for key, value in defaults.items():
         if key not in st.session_state:

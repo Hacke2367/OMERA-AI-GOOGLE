@@ -1,17 +1,19 @@
 import os
 
 import streamlit as st
-from google import genai
-from google.genai import types
+from openai import OpenAI
 
 from src.services.db import document_exists, similarity_search
 from src.services.rag import embed_and_store_chunks, extract_and_chunk_pdf
 
-_genai = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+_mistral = OpenAI(
+    api_key=os.environ["MISTRAL_API"],
+    base_url="https://api.mistral.ai/v1",
+)
 
 _MODEL_OPTIONS: dict[str, str] = {
-    "Gemini 2.5 Flash": "gemini-2.5-flash",
-    "Gemini 2.0 Flash": "gemini-2.0-flash",
+    "Mistral Small": "mistral-small-latest",
+    "Mistral Large": "mistral-large-latest",
 }
 
 _SYSTEM_PROMPTS: dict[str, str] = {
@@ -81,8 +83,10 @@ def _handle_pdf_upload() -> None:
                 st.session_state.pdf_chunks_loaded = True
                 st.session_state.summary_text = None
                 st.session_state.translation_text = None
-            except Exception:
-                st.error("Unable to read text from this PDF. Please upload a searchable document.")
+            except ValueError as exc:
+                st.error(f"📄 {exc}")
+            except Exception as exc:
+                st.error(f"⚠️ Upload failed ({type(exc).__name__}): {exc}")
 
 
 def _render_action_bar() -> None:
@@ -151,43 +155,42 @@ def _handle_chat_input(user_input: str) -> None:
         system_prompt += "\n\n[DOCUMENT CONTEXT]\n" + "\n---\n".join(context_chunks)
 
     history_slice = st.session_state.chat_history[-6:]
-    gemini_msgs = []
+    chat_msgs = []
     for i, m in enumerate(history_slice):
-        role = "model" if m["role"] == "assistant" else "user"
+        role = "assistant" if m["role"] == "assistant" else "user"
         text = augmented_input if i == len(history_slice) - 1 else m["content"]
-        gemini_msgs.append(types.Content(role=role, parts=[types.Part(text=text)]))
+        chat_msgs.append({"role": role, "content": text})
 
     with st.chat_message("assistant"):
         with st.spinner("Thinking..."):
-            reply = _generate_reply(gemini_msgs, system_prompt)
+            reply = _generate_reply(chat_msgs, system_prompt)
             st.markdown(reply)
 
     st.session_state.chat_history.append({"role": "assistant", "content": reply})
 
 
 def _generate_reply(messages: list, system_prompt: str) -> str:
-    """Call Gemini and return the reply text, mapping failures to clean messages.
+    """Call Mistral and return the reply text, mapping failures to clean messages.
 
     Args:
-        messages: List of types.Content turns (sliding-window history).
+        messages: List of OpenAI-format chat turns (sliding-window history).
         system_prompt: System instruction for the active chat state.
 
     Returns:
         The model reply, or a user-friendly error string on failure.
     """
     try:
-        response = _genai.models.generate_content(
+        response = _mistral.chat.completions.create(
             model=st.session_state.selected_model,
-            config=types.GenerateContentConfig(system_instruction=system_prompt),
-            contents=messages,
+            messages=[{"role": "system", "content": system_prompt}] + messages,
         )
-        return response.text or "⚠️ No response generated. Please try again."
+        return response.choices[0].message.content or "⚠️ No response generated. Please try again."
     except Exception as exc:
         detail = str(exc)
-        if "RESOURCE_EXHAUSTED" in detail or "429" in detail:
+        if "429" in detail or "rate limit" in detail.lower():
             return (
-                "⚠️ This model's quota is exhausted for your API key. "
-                "Try switching the model above, or wait a moment and retry."
+                "⚠️ Free-tier rate limit hit. "
+                "Wait a moment and retry, or switch the model above."
             )
         return f"⚠️ Model error ({type(exc).__name__}). Please try again or switch the model above."
 
@@ -204,16 +207,19 @@ def _run_summarize() -> None:
         st.warning("No content retrieved for summarization.")
         return
     context = "\n---\n".join(chunks)
-    st.session_state.summary_text = _genai.models.generate_content(
+    st.session_state.summary_text = _mistral.chat.completions.create(
         model=st.session_state.selected_model,
-        config=types.GenerateContentConfig(
-            system_instruction=(
-                "You are an executive document summarizer. Extract and structure: "
-                "Key Takeaways, Critical Dates, Core Financial/Legal Figures, and Overall Conclusion."
-            )
-        ),
-        contents=f"Summarize this document:\n\n{context}",
-    ).text or ""
+        messages=[
+            {
+                "role": "system",
+                "content": (
+                    "You are an executive document summarizer. Extract and structure: "
+                    "Key Takeaways, Critical Dates, Core Financial/Legal Figures, and Overall Conclusion."
+                ),
+            },
+            {"role": "user", "content": f"Summarize this document:\n\n{context}"},
+        ],
+    ).choices[0].message.content or ""
     st.rerun()
 
 
@@ -229,14 +235,17 @@ def _run_translate() -> None:
         st.warning("No content retrieved for translation.")
         return
     context = "\n---\n".join(chunks)
-    st.session_state.translation_text = _genai.models.generate_content(
+    st.session_state.translation_text = _mistral.chat.completions.create(
         model=st.session_state.selected_model,
-        config=types.GenerateContentConfig(
-            system_instruction=(
-                "Detect the source language. Translate the core document accurately "
-                "into clean, professional corporate English."
-            )
-        ),
-        contents=context,
-    ).text or ""
+        messages=[
+            {
+                "role": "system",
+                "content": (
+                    "Detect the source language. Translate the core document accurately "
+                    "into clean, professional corporate English."
+                ),
+            },
+            {"role": "user", "content": context},
+        ],
+    ).choices[0].message.content or ""
     st.rerun()

@@ -118,7 +118,7 @@ Clicking *"↗ Use as Context"* on a Left-Pane SERP card pushes the text into `s
 
 ### 4.7 Document Ingestion
 
-`pypdf` -> `RecursiveCharacterTextSplitter(chunk_size=1000, overlap=150)` -> Gemini `text-embedding-004` -> Supabase DB.
+`pymupdf4llm` (layout-aware markdown) -> `RecursiveCharacterTextSplitter(chunk_size=1000, overlap=150)` -> Gemini `text-embedding-004` -> Supabase DB.
 
 * Catch image-only/scanned PDFs, raise a clean `ValueError`, and surface `st.error()` in the UI. Never allow a corrupted PDF to break the Streamlit rerun loop.
 
@@ -127,7 +127,7 @@ Clicking *"↗ Use as Context"* on a Left-Pane SERP card pushes the text into `s
 ## 5. LOCKED TECH STACK & GUARDRAILS
 
 * **Language:** Python 3.11+ (Mandatory type hinting on all functions; Google-style docstrings on service utilities).
-* **Allowed Packages:** `streamlit`, `openai`, `supabase`, `pypdf`, `langchain_text_splitters`, `duckduckgo_search`. *Importing anything else requires explicit user authorization.*
+* **Allowed Packages:** `streamlit`, `openai`, `supabase`, `pymupdf4llm`, `langchain_text_splitters`, `duckduckgo_search`. *Importing anything else requires explicit user authorization.* *(Note: `pymupdf4llm` is AGPL — revisit before any commercial release.)*
 * **UI Widgets:** Strictly native (`st.chat_message`, `st.chat_input`, `st.file_uploader`, `st.button`, `st.expander`). No custom HTML/JS CSS hacks.
 * **AI Models:** `gpt-4o-mini` (Chat/Summary/Translate), Gemini `text-embedding-004` (Vectors).
 
